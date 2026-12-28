@@ -2,6 +2,7 @@
 usage: python install.py                               (then restart Resolve or reopen Workspace > Scripts)
        python install.py --folder <download folder>    (the installed copy downloads there)
        python install.py --no-deps                     (copy the script only)
+       python install.py --desktop                     (no Resolve needed: a desktop shortcut and a `yoink` command)
        python install.py --uninstall
 Run it with the Python that DaVinci Resolve uses (on Windows and macOS, the python.org install).
 """
@@ -27,7 +28,46 @@ def install_ytdlp():
             platform.system(), "pipx install yt-dlp, or your package manager"))
 
 
+def desktop():
+    """what the standalone tool needs outside Resolve: a `yoink` command, and on Windows a desktop shortcut"""
+    script = os.path.join(HERE, "davinci_yoink.py")
+    bindir = os.path.join(os.path.expanduser("~"), ".local", "bin")
+    os.makedirs(bindir, exist_ok=True)
+    windows = platform.system() == "Windows"
+    if windows:                                                # a real .exe: a .cmd breaks on links that contain &
+        from pip._vendor.distlib.scripts import ScriptMaker
+        maker = ScriptMaker(None, bindir)
+        maker.executable = sys.executable
+        maker.variants = {""}
+        maker.script_template = ("import sys\nsys.path.insert(0, " + ascii(HERE) + ")\n"
+                                 "from %(module)s import %(import_name)s\n"
+                                 "if __name__ == '__main__':\n    sys.exit(%(func)s(sys.argv[1:]))\n")
+        made = maker.make("yoink = davinci_yoink:_main")
+    else:
+        made = [os.path.join(bindir, "yoink")]
+        with open(made[0], "w", encoding="utf-8") as f:
+            f.write(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n')
+        os.chmod(made[0], 0o755)
+    print("command:", made[0])
+    if os.path.normcase(bindir) not in [os.path.normcase(p.rstrip("\\/")) for p in os.environ["PATH"].split(os.pathsep)]:
+        print("  add", bindir, "to your PATH to type `yoink` anywhere")
+    if windows:
+        env = dict(os.environ, YOINK_PY=os.path.join(os.path.dirname(sys.executable), "pythonw.exe"), YOINK_SCRIPT=script)
+        r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "$p = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yoink.lnk';"
+                            "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p);"
+                            "$s.TargetPath = $env:YOINK_PY; $s.Arguments = '\"' + $env:YOINK_SCRIPT + '\"';"
+                            "$s.WorkingDirectory = $env:USERPROFILE; $s.Save(); $p"],
+                           capture_output=True, text=True, env=env)
+        print("shortcut:", r.stdout.strip() or r.stderr.strip())
+
+
 def main():
+    if "--desktop" in sys.argv:
+        if "--no-deps" not in sys.argv:
+            install_ytdlp()
+        desktop()
+        sys.exit(subprocess.run([sys.executable, os.path.join(HERE, "davinci_yoink.py"), "check"]).returncode)
     dest = dy.menu_path()
     if "--uninstall" in sys.argv:
         if os.path.exists(dest):

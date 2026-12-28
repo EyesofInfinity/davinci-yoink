@@ -85,23 +85,40 @@ The `DAVINCI_YOINK_DIR` environment variable, else the folder set at install (`p
 - Windows, Linux: `~/Videos/DaVinci Yoink`
 - macOS: `~/Movies/DaVinci Yoink`
 
-## Headless use
-
-With Resolve Studio running and external scripting set to Local (Preferences > System > General > External scripting using):
+## Without Resolve
 
 ```
-python davinci_yoink.py --headless "<url>" [--quality 1080|best|audio] [--no-timeline]
+python install.py --desktop
 ```
+
+This adds a `yoink` command, and on Windows a **Yoink** shortcut on the desktop. The shortcut opens a small window: paste a link, press Yoink, and the file lands in your Yoink folder. Resolve can stay closed.
+
+```
+yoink get "<url>" ["<url>" ...]      download; prints the file path
+    --quality 1080|best|audio
+    --start 1:20 --end 1:45          keep only that part
+    --folder "<dir>"
+    --json                           one JSON object per link, for scripts and AI assistants
+    --resolve [--no-timeline]        also put it in the open Resolve Studio project
+yoink info "<url>" [--json]          title, length and sizes; downloads nothing
+yoink check                          is everything it needs installed?
+```
+
+The exit code is 0 when everything worked and 1 when a link failed. `--resolve` needs Resolve Studio open with external scripting set to Local (Preferences > System > General > External scripting using). If Resolve hangs, the command gives up after a minute and your file is still saved.
 
 ## When a download breaks
 
-Sites change often, and yt-dlp updates to keep up. Most failures are fixed by:
+Sites change often, and yt-dlp updates to keep up. When a download fails, DaVinci Yoink updates yt-dlp once and tries again. To do it by hand:
 
 ```
 python -s -m pip install --no-user -U "yt-dlp[default]"
 ```
 
 `python davinci_yoink.py --doctor` shows what DaVinci Yoink finds, and with Resolve Studio reachable, what Resolve itself sees.
+
+## If Resolve will not quit, or freezes on import
+
+Versions before 1.2.0 could keep Resolve 21.2.2 from quitting while the DaVinci Yoink window was open. The leftover Resolve process then froze on every import. Update with `git pull` and `python install.py --no-deps`, end any leftover Resolve process in Task Manager, and start Resolve again.
 
 ## License
 
