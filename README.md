@@ -48,7 +48,7 @@ cd davinci-yoink
 python install.py
 ```
 
-`install.py` copies the script into Resolve's Scripts folder, installs yt-dlp into the Python running it, and prints what DaVinci Yoink can find. Restart Resolve if it's open, then open **Workspace > Scripts > DaVinci Yoink**. The status line says `ready` when everything is found, and names anything missing.
+`install.py` copies the script into Resolve's Scripts folder, installs yt-dlp into the Python running it, and prints what DaVinci Yoink can find. Restart Resolve if it's open, then open **Workspace > Scripts > DaVinci Yoink**. The window names anything that is missing, with the command that installs it.
 
 To remove it: `python install.py --uninstall`
 
@@ -74,7 +74,7 @@ Follow these steps in order.
    - If it notes that Resolve runs a different Python, rerun step 2 with the path it prints.
    - A warning about "a packaged app's private storage" means step 2's warning may apply. If Resolve's view then misses the tool, reinstall with `python -s -m pip install --no-user -U "yt-dlp[default]"` and run the doctor again.
    - Done means the doctor prints `OK: ready to yoink` (exit code 0). It prints that only after Resolve's own Python has checked.
-   - `NOT VERIFIED from Resolve's side` (exit code 2) means Resolve wasn't reachable (the free version, or external scripting off) or couldn't run the probe. Ask the user to restart Resolve and open Workspace > Scripts > DaVinci Yoink: the status line reads `ready` when everything is found.
+   - `NOT VERIFIED from Resolve's side` (exit code 2) means Resolve wasn't reachable (the free version, or external scripting off) or couldn't run the probe. Ask the user to restart Resolve and open Workspace > Scripts > DaVinci Yoink: the window names anything that is missing.
 5. **Tell the user:** if DaVinci Yoink isn't listed under Workspace > Scripts, restart Resolve once.
 6. **Optional download folder:** `python install.py --no-deps --folder "<path>"` sets where clips are saved. A later reinstall keeps the folder already set.
 
@@ -91,7 +91,11 @@ The `DAVINCI_YOINK_DIR` environment variable, else the folder set at install (`p
 python install.py --desktop
 ```
 
-This adds a `yoink` command, and on Windows a **Yoink** shortcut on the desktop. The shortcut opens a small window: paste a link, press Yoink, and the file lands in your Yoink folder. Resolve can stay closed.
+This adds a `yoink` command, and on Windows a **Yoink** shortcut on the desktop. The shortcut opens a small window: paste a link, press Enter, and the file lands in your Yoink folder. Resolve can stay closed.
+
+- A link that is already on your clipboard is waiting in the field when the window opens. Nothing downloads until you press Enter or **Yoink**.
+- The playhead shows how much of the whole download is done. **Stop** ends it, and the same link later carries on from there.
+- When it is done, the field shows frames from the video, with buttons to show the file in its folder or play it.
 
 ```
 yoink get "<url>" ["<url>" ...]      download; prints the file path

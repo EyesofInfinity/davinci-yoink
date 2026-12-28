@@ -52,12 +52,15 @@ def desktop():
     if os.path.normcase(bindir) not in [os.path.normcase(p.rstrip("\\/")) for p in os.environ["PATH"].split(os.pathsep)]:
         print("  add", bindir, "to your PATH to type `yoink` anywhere")
     if windows:
-        env = dict(os.environ, YOINK_PY=os.path.join(os.path.dirname(sys.executable), "pythonw.exe"), YOINK_SCRIPT=script)
+        icon = os.path.join(HERE, "yoink.ico")
+        with open(icon, "wb") as f:
+            f.write(dy.icon_file())
+        env = dict(os.environ, YOINK_ICON=icon, YOINK_PY=os.path.join(os.path.dirname(sys.executable), "pythonw.exe"), YOINK_SCRIPT=script)
         r = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "$p = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Yoink.lnk';"
                             "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p);"
                             "$s.TargetPath = $env:YOINK_PY; $s.Arguments = '\"' + $env:YOINK_SCRIPT + '\"';"
-                            "$s.WorkingDirectory = $env:USERPROFILE; $s.Save(); $p"],
+                            "$s.IconLocation = $env:YOINK_ICON; $s.WorkingDirectory = $env:USERPROFILE; $s.Save(); $p"],
                            capture_output=True, text=True, env=env)
         print("shortcut:", r.stdout.strip() or r.stderr.strip())
 
